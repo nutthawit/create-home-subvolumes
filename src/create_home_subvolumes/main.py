@@ -144,7 +144,7 @@ def main():
 
 def append_to_fstab(entry, comment=None):
     """
-    Simple function to append an entry to /etc/fstab
+    Simple function to append an entry directly to /etc/fstab
     """
     fstab_path = "/etc/fstab"
 
@@ -154,31 +154,26 @@ def append_to_fstab(entry, comment=None):
         return False
 
     try:
-        # Create a temporary file
-        with tempfile.NamedTemporaryFile(mode='w', delete=False) as temp_file:
-            temp_path = temp_file.name
-
-            # Copy existing fstab content
-            if os.path.exists(fstab_path):
-                with open(fstab_path, 'r') as original:
-                    temp_file.write(original.read())
-
-            # Add new entry
+        # Open /etc/fstab in append mode
+        with open(fstab_path, 'a') as fstab_file:
+            # Add new entry with proper formatting
             if comment:
-                temp_file.write(f"\n# {comment}\n")
-            temp_file.write(f"{entry}\n")
+                fstab_file.write(f"\n# {comment}\n")
+            else:
+                fstab_file.write("\n")
+            fstab_file.write(f"{entry}\n")
 
-        # Replace original file with temp file
-        shutil.move(temp_path, fstab_path)
-        os.chmod(fstab_path, 0o644)  # Restore proper permissions
-
+        print(f"Successfully appended to {fstab_path}")
         return True
 
+    except PermissionError:
+        print("Error: Permission denied when accessing /etc/fstab")
+        return False
+    except IOError as e:
+        print(f"Error: I/O operation failed: {e}")
+        return False
     except Exception as e:
-        print(f"Error updating fstab: {e}")
-        # Clean up temp file if it exists
-        if 'temp_path' in locals() and os.path.exists(temp_path):
-            os.unlink(temp_path)
+        print(f"Unexpected error: {e}")
         return False
 
 
